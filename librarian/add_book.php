@@ -1,13 +1,11 @@
 <?php
 // Include necessary files first
-include ('include/dbcon.php');
-include ('header.php');
+include ('../include/dbcon.php');
+include ('../header.php');
 
 // --- FORM PROCESSING LOGIC ---
-// Check if the form was submitted using the POST method and the 'submit' button was clicked
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
 
-    // Check if an image was uploaded
     if (isset($_FILES['image']['tmp_name']) && is_uploaded_file($_FILES['image']['tmp_name'])) {
         
         $file = $_FILES['image']['tmp_name'];
@@ -19,12 +17,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
             die("Error: File size is too big!");
         }
 
-        // Move the uploaded file
-        $upload_path = "upload/" . basename($image);
+        // Move the uploaded file to uploads folder at project root
+        $upload_path = "../uploads/" . basename($image);
         if (move_uploaded_file($file, $upload_path)) {
             $book_image = $image;
 
-            // Get all data from the form POST
             $book_title = $_POST['book_title'];
             $category = $_POST['category'];
             $author = $_POST['author'];
@@ -32,14 +29,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
             $isbn = $_POST['isbn'];
             $copyright_year = $_POST['copyright_year'];
             $status = $_POST['status'];
-            $n = (int)$_POST['book_copies']; // Cast to integer for safety
+            $n = (int)$_POST['book_copies'];
 
-            // Loop to insert the specified number of copies
             for ($i = 1; $i <= $n; $i++) {
-                // --- Generate New Barcode ---
                 $query = mysqli_query($con, "SELECT mid_barcode FROM `barcode` ORDER BY mid_barcode DESC LIMIT 1") or die(mysqli_error($con));
                 
-                $mid_barcode = 0; // Default if table is empty
+                $mid_barcode = 0;
                 if ($fetch = mysqli_fetch_array($query)) {
                     $mid_barcode = $fetch['mid_barcode'];
                 }
@@ -51,9 +46,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
 
                 $remark = ($status == 'Lost') ? 'Not Available' : 'Available';
 
-                // --- Use Prepared Statements for Security ---
-                $stmt_book = mysqli_prepare($con, "INSERT INTO book (book_title, category, author, author_2, author_3, author_4, author_5, book_pub, publisher_name, isbn, copyright_year, status, book_barcode, book_image, date_added, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)");
-                mysqli_stmt_bind_param($stmt_book, "sssssssssssssss", $book_title, $category, $author, $author_2, $author_3, $author_4, $author_5, $book_pub, $publisher_name, $isbn, $copyright_year, $status, $gen, $book_image, $remark);
+                $stmt_book = mysqli_prepare($con, "INSERT INTO book (book_title, category, author, publisher_name, isbn, copyright_year, status, book_barcode, book_image, date_added, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)");
+                mysqli_stmt_bind_param($stmt_book, "sssssssssssss", $book_title, $category, $author, $publisher_name, $isbn, $copyright_year, $status, $gen, $book_image, $remark);
                 mysqli_stmt_execute($stmt_book) or die(mysqli_error($con));
                 
                 $stmt_barcode = mysqli_prepare($con, "INSERT INTO barcode (pre_barcode, mid_barcode, suf_barcode) VALUES (?, ?, ?)");
@@ -61,12 +55,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
                 mysqli_stmt_execute($stmt_barcode) or die(mysqli_error($con));
             }
 
-            // Redirect after successful processing
             header('location: view_all_barcode.php?loop=' . $n);
-            exit(); // Always exit after a header redirect
+            exit();
 
         } else {
-            echo "<div class='alert alert-danger'>Error: Could not move uploaded file. Check permissions.</div>";
+            echo "<div class='alert alert-danger'>Error: Could not move uploaded file. Check folder exists and has write permissions.</div>";
         }
     } else {
         echo "<div class='alert alert-danger'>Error: No image was uploaded or there was an upload error.</div>";
@@ -92,11 +85,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
                 <div class="clearfix"></div>
             </div>
             <div class="x_content">
-                <!-- content starts here -->
 
                 <form method="post" enctype="multipart/form-data" class="form-horizontal form-label-left">
-                    <!-- The unnecessary hidden input has been REMOVED -->
-                    
                     <div class="form-group">
                         <label class="control-label col-md-4" for="book_title">Title <span class="required" style="color:red;">*</span></label>
                         <div class="col-md-4">
@@ -104,40 +94,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-md-4" for="author">Author 1 <span class="required" style="color:red;">*</span></label>
+                        <label class="control-label col-md-4" for="author">Author <span class="required" style="color:red;">*</span></label>
                         <div class="col-md-4">
                             <input type="text" name="author" id="author" required="required" class="form-control">
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label class="control-label col-md-4" for="author_2">Author 2</label>
-                        <div class="col-md-4">
-                            <input type="text" name="author_2" id="author_2" class="form-control">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-md-4" for="author_3">Author 3</label>
-                        <div class="col-md-4">
-                            <input type="text" name="author_3" id="author_3" class="form-control">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-md-4" for="author_4">Author 4</label>
-                        <div class="col-md-4">
-                            <input type="text" name="author_4" id="author_4" class="form-control">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-md-4" for="author_5">Author 5</label>
-                        <div class="col-md-4">
-                            <input type="text" name="author_5" id="author_5" class="form-control">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-md-4" for="book_pub">Publication <span class="required" style="color:red;">*</span></label>
-                        <div class="col-md-4">
-                            <input type="text" name="book_pub" id="book_pub" class="form-control" required="required">
-                        </div>
                     </div>
                     <div class="form-group">
                         <label class="control-label col-md-4" for="publisher_name">Publisher</label>
@@ -196,15 +157,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
                     <div class="ln_solid"></div>
                     <div class="form-group">
                         <div class="col-md-9 col-sm-9 col-xs-12 col-md-offset-3">
-                            <a href="book.php" class="btn btn-primary"><i class="fa fa-times-circle-o"></i> Cancel</a>
+                            <a href="newbookmanagement.php" class="btn btn-primary"><i class="fa fa-times-circle-o"></i> Cancel</a>
                             <button type="submit" name="submit" class="btn btn-success"><i class="fa fa-plus-square"></i> Submit</button>
                         </div>
                     </div>
                 </form>
-                <!-- content ends here -->
+
             </div>
         </div>
     </div>
 </div>
 
-<?php include ('footer.php'); ?>
+<?php include ('../footer.php'); ?>

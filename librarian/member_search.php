@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
@@ -76,19 +76,14 @@
 									<a class="btn btn-primary" for="ViewAdmin" href="view_member.php<?php echo '?user_id='.$id; ?>">
 										<i class="fa fa-search"></i>
 									</a>
-									<?php
-										include('include/dbcon.php');
-										$user_query=mysqli_query($con,"select *  from users where admin_id='$id_session'")or die(mysqli_error($con));
-										$row=mysqli_fetch_array($user_query); {
-									?>
-									<?php if($row['admin_type']=='Admin') { ?>
+									<?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'librarian') { ?>
 									<a class="btn btn-warning" href="edit_member.php<?php echo '?user_id='.$id; ?>">
 									<i class="fa fa-edit"></i>
 									</a>
 									<a class="btn btn-danger" for="DeleteAdmin" href="#delete<?php echo $id;?>" data-toggle="modal" data-target="#delete<?php echo $id;?>">
 										<i class="glyphicon glyphicon-trash icon-white"></i>
 									</a>
-									<?php } ?><?php } ?>
+									<?php } ?>
 									<!-- delete modal user -->
 									<div class="modal fade" id="delete<?php  echo $id;?>" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
 									<div class="modal-dialog">

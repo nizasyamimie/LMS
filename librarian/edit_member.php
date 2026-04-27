@@ -1,7 +1,7 @@
 <?php include ('include/dbcon.php');
 $ID=$_GET['user_id'];
  ?>
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">

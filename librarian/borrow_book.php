@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 <?php 
 	$roll_number = $_GET['roll_number'];
 	
@@ -132,9 +132,9 @@
 									mysqli_query ($con,"INSERT INTO return_book (user_id, book_id, date_borrowed, due_date, date_returned, book_penalty)
 									values ('$user_id', '$book_id', '$date_borrowed', '$due_date', '$date_returned', '$penalty')") or die (mysqli_error($con));
 									
-									$report_history1=mysqli_query($con,"select * from users where admin_id = $id_session ") or die (mysqli_error($con));
+									$report_history1=mysqli_query($con,"SELECT * FROM users WHERE user_id = $id_session ") or die (mysqli_error($con));
 									$report_history_row1=mysqli_fetch_array($report_history1);
-									$admin_row1=$report_history_row1['firstname']." ".$report_history_row1['middlename']." ".$report_history_row1['lastname'];	
+									$admin_row1=trim($report_history_row1['firstname']." ".(isset($report_history_row1['middlename']) ? $report_history_row1['middlename']." " : "").$report_history_row1['lastname']);	
 									
 									mysqli_query($con,"INSERT INTO report 
 									(book_id, user_id, admin_name, detail_action, date_transaction)
@@ -289,9 +289,9 @@
 									mysqli_query($con,"INSERT INTO borrow_book(user_id,book_id,date_borrowed,due_date,borrowed_status)
 									VALUES('$user_id','$book_id','$date_borrowed','$due_date','borrowed')") or die (mysqli_error($con));
 									
-									$report_history=mysqli_query($con,"select * from users where admin_id = $id_session ") or die (mysqli_error($con));
+									$report_history=mysqli_query($con,"SELECT * FROM users WHERE user_id = $id_session ") or die (mysqli_error($con));
 									$report_history_row=mysqli_fetch_array($report_history);
-									$admin_row=$report_history_row['firstname']." ".$report_history_row['middlename']." ".$report_history_row['lastname'];	
+									$admin_row=trim($report_history_row['firstname']." ".(isset($report_history_row['middlename']) ? $report_history_row['middlename']." " : "").$report_history_row['lastname']);	
 									
 									mysqli_query($con,"INSERT INTO report 
 									(book_id, user_id, admin_name, detail_action, date_transaction)

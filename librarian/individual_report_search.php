@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 <?php 
 	$roll_number = $_GET['roll_number'];
 	

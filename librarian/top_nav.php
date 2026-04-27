@@ -12,13 +12,19 @@
                     // The database query is already done in the sidebar, so we can reuse the $row variable.
                     // No need to query again if this file is included after the sidebar.
                     if (isset($row)) {
+                        $profile_image = '';
+                        if (isset($row['profile_image']) && !empty($row['profile_image'])) {
+                            $profile_image = $row['profile_image'];
+                        } elseif (isset($row['admin_image']) && !empty($row['admin_image'])) {
+                            $profile_image = $row['admin_image'];
+                        }
                 ?>
                 <li class="nav navbar-nav navbar-left"> <h4 style="font-weight: bold;padding-left: 20px;"><?php echo htmlspecialchars($row['firstname']); ?> Dashboard</h4> </li>
 
                 <li class="">
                     <a href="javascript:;" class="user-profile dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
-                        <?php if(!empty($row['admin_image'])): ?>
-                            <img src="upload/<?php echo $row['admin_image']; ?>" alt="">
+                        <?php if($profile_image !== ''): ?>
+                            <img src="upload/<?php echo htmlspecialchars($profile_image); ?>" alt="">
                         <?php else: ?>
                             <img src="images/user.png" alt="">
                         <?php endif; ?>

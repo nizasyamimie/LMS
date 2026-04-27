@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
@@ -121,4 +121,4 @@
             </div>
         </div>
 
-<?php include ('footer.php'); ?>
+<?php include ('../footer.php'); ?>

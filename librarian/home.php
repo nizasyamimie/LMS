@@ -1,231 +1,504 @@
-<?php 
-// Include header and database connection
-include ('header.php');
+<?php
+include('../header.php');
 
-// --- 1. GATHER ALL DASHBOARD DATA ---
-// More efficient than running a separate query for each card.
+// ── 1. Total Books ────────────────────────────────────────────────────────────
+$total_books_result = mysqli_query($con, "SELECT COUNT(*) AS total FROM book");
+$total_books = (int) (mysqli_fetch_assoc($total_books_result)['total'] ?? 0);
 
-// --- Data for Cards ---
-$total_books_query = mysqli_query($con, "SELECT COUNT(book_id) as total FROM book");
-$total_books = mysqli_fetch_assoc($total_books_query)['total'];
+// ── 2. Pending Borrow Requests ────────────────────────────────────────────────
+$pending_borrow_result = mysqli_query($con,
+    "SELECT COUNT(*) AS total FROM borrow_records WHERE status = 'pending'"
+);
+$pending_borrow = (int) (mysqli_fetch_assoc($pending_borrow_result)['total'] ?? 0);
 
-$total_members_query = mysqli_query($con, "SELECT COUNT(user_id) as total FROM user");
-$total_members = mysqli_fetch_assoc($total_members_query)['total'];
+// ── 3. Pending Returns ────────────────────────────────────────────────────────
+$pending_return_result = mysqli_query($con,
+    "SELECT COUNT(*) AS total FROM borrow_records WHERE status = 'return_pending'"
+);
+$pending_return = (int) (mysqli_fetch_assoc($pending_return_result)['total'] ?? 0);
 
-$books_on_loan_query = mysqli_query($con, "SELECT COUNT(borrow_book_id) as total FROM borrow_book WHERE borrowed_status = 'borrowed'");
-$books_on_loan = mysqli_fetch_assoc($books_on_loan_query)['total'];
+// ── 4. Unpaid Penalties ───────────────────────────────────────────────────────
+$unpaid_penalty_result = mysqli_query($con,
+    "SELECT COUNT(*) AS total FROM penalty WHERE status = 'unpaid'"
+);
+$unpaid_penalties = (int) (mysqli_fetch_assoc($unpaid_penalty_result)['total'] ?? 0);
 
-$overdue_books_query = mysqli_query($con, "SELECT COUNT(borrow_book_id) as total FROM borrow_book WHERE borrowed_status = 'borrowed' AND due_date < NOW()");
-$overdue_books = mysqli_fetch_assoc($overdue_books_query)['total'];
+// ── Recent Borrow Requests ────────────────────────────────────────────────────
+$recent_borrow_result = mysqli_query($con,
+    "SELECT br.borrow_records_id, br.borrow_date, br.status,
+            b.book_title,
+            CONCAT(u.firstname, ' ', u.lastname) AS borrower_name
+     FROM borrow_records br
+     JOIN book b ON b.book_id = br.book_id
+     JOIN users u ON u.user_id = br.user_id
+     WHERE br.status = 'pending'
+     ORDER BY br.borrow_date DESC
+     LIMIT 5"
+);
 
-$lost_books_query = mysqli_query($con, "SELECT COUNT(book_id) as total FROM book WHERE status = 'Lost'");
-$lost_books = mysqli_fetch_assoc($lost_books_query)['total'];
-
-// ADD THIS NEW QUERY FOR THE 6TH CARD
-$total_fines_query = mysqli_query($con, "SELECT SUM(book_penalty) as total FROM return_book");
-$total_fines = mysqli_fetch_assoc($total_fines_query)['total'];
-// Format the number to show 2 decimal places, handling the case where it might be NULL (no fines yet)
-$total_fines_formatted = number_format((float)$total_fines, 2);
-
-
-// --- Data for Charts ---
-// a) Books by Category (Bar Chart)
-$categories_query = mysqli_query($con, "SELECT category, COUNT(book_id) as count FROM book GROUP BY category ORDER BY count DESC LIMIT 10");
-$category_labels = [];
-$category_data = [];
-while ($row = mysqli_fetch_assoc($categories_query)) {
-    $category_labels[] = $row['category'];
-    $category_data[] = $row['count'];
-}
-$category_labels_json = json_encode($category_labels);
-$category_data_json = json_encode($category_data);
-
-// b) Member Types (Doughnut Chart)
-$members_type_query = mysqli_query($con, "SELECT type, COUNT(user_id) as count FROM user GROUP BY type");
-$member_type_labels = [];
-$member_type_data = [];
-while ($row = mysqli_fetch_assoc($members_type_query)) {
-    $member_type_labels[] = $row['type'];
-    $member_type_data[] = $row['count'];
-}
-$member_type_labels_json = json_encode($member_type_labels);
-$member_type_data_json = json_encode($member_type_data);
+// ── Recent Overdue Loans ──────────────────────────────────────────────────────
+$overdue_result = mysqli_query($con,
+    "SELECT br.borrow_records_id, br.due_date,
+            b.book_title,
+            CONCAT(u.firstname, ' ', u.lastname) AS borrower_name,
+            p.penalty_amount
+     FROM borrow_records br
+     JOIN book b ON b.book_id = br.book_id
+     JOIN users u ON u.user_id = br.user_id
+     LEFT JOIN penalty p ON p.borrow_records_id = br.borrow_records_id
+     WHERE br.status = 'overdue'
+     ORDER BY br.due_date ASC
+     LIMIT 5"
+);
 ?>
 
-<!-- page content -->
-</br></br>
-<div class="right_col" role="main" style="background-color: #bdeff3ff;">
-    
-    <!-- top tiles -->
-    <div class="row tile_count">
-        
-        <!-- Total Books Card -->
-        <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count" 
-             style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #3498DB; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-            <div class="left" style="border:none;"></div>
-            <div class="right">
-                <span class="count_top" style="font-weight:600;"><i class="fa fa-book" style="color:#3498DB;"></i> Total Books</span>
-                <div class="count" style="color:#3498DB;"><?php echo $total_books; ?></div>
-                <span class="count_bottom">in the collection</span>
-            </div>
-        </div>
-        
-        <!-- Total Members Card -->
-        <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count"
-             style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #2ECC71; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-            <div class="left" style="border:none;"></div>
-            <div class="right">
-                <span class="count_top" style="font-weight:600;"><i class="fa fa-users" style="color:#2ECC71;"></i> Total Members</span>
-                <div class="count" style="color:#2ECC71;"><?php echo $total_members; ?></div>
-                <span class="count_bottom">students & teachers</span>
-            </div>
-        </div>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 
-        <!-- Books on Loan Card -->
-        <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count"
-             style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #9B59B6; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-            <div class="left" style="border:none;"></div>
-            <div class="right">
-                <span class="count_top" style="font-weight:600;"><i class="fa fa-arrow-circle-o-right" style="color:#9B59B6;"></i> Books on Loan</span>
-                <div class="count" style="color:#9B59B6;"><?php echo $books_on_loan; ?></div>
-                <span class="count_bottom">currently borrowed</span>
-            </div>
-        </div>
+<style>
+.ld-wrap * { box-sizing: border-box; }
+.ld-wrap {
+    font-family: 'DM Sans', sans-serif;
+    color: #1a2b3c;
+    padding: 24px 0 40px;
+}
 
-        <!-- Overdue Books Card -->
-        <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count"
-             style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #F39C12; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-            <div class="left" style="border:none;"></div>
-            <div class="right">
-                <span class="count_top" style="font-weight:600;"><i class="fa fa-exclamation-triangle" style="color:#F39C12;"></i> Overdue Books</span>
-                <div class="count" style="color:#F39C12;"><?php echo $overdue_books; ?></div>
-                <span class="count_bottom">need to be returned</span>
-            </div>
-        </div>
+/* ── Page header ────────────────────────────────────────────────────── */
+.ld-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+.ld-header-left small {
+    font-family: 'Sora', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #7a8fa6;
+    display: block;
+    margin-bottom: 4px;
+}
+.ld-header-left h2 {
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    color: #0f1f30;
+}
+.ld-date {
+    font-size: 13px;
+    color: #7a8fa6;
+    font-weight: 500;
+}
 
-        <!-- Lost Books Card -->
-        <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count"
-             style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #E74C3C; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-            <div class="left" style="border:none;"></div>
-            <div class="right">
-                <span class="count_top" style="font-weight:600;"><i class="fa fa-times-circle" style="color:#E74C3C;"></i> Lost Books</span>
-                <div class="count" style="color:#E74C3C;"><?php echo $lost_books; ?></div>
-                <span class="count_bottom">marked as lost</span>
-            </div>
-        </div>
+/* ── Stat cards ─────────────────────────────────────────────────────── */
+.ld-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+@media (max-width: 992px) { .ld-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .ld-cards { grid-template-columns: 1fr; } }
 
-        
-    <!-- *** NEW: Total Fines Collected Card *** -->
-    <div class="animated flipInY col-md-4 col-sm-6 col-xs-12 tile_stats_count"
-         style="background:#fff; border:1px solid #e0e0e0; border-left: 5px solid #34495E; border-radius: 5px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-        <div class="left" style="border:none;"></div>
-        <div class="right">
-            <span class="count_top" style="font-weight:600;"><i class="fa fa-money" style="color:#34495E;"></i> Total Fines</span>
-            <div class="count" style="color:#34495E;">$<?php echo $total_fines_formatted; ?></div>
-            <span class="count_bottom">collected from penalties</span>
+.ld-card {
+    background: #fff;
+    border: 1px solid #e2ecf5;
+    border-radius: 16px;
+    padding: 22px 20px 18px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15,31,48,0.05);
+    transition: transform .18s ease, box-shadow .18s ease;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+}
+.ld-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(15,31,48,0.10);
+    text-decoration: none;
+    color: inherit;
+}
+.ld-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+}
+.ld-card.c1::before { background: #2a9d8f; }
+.ld-card.c2::before { background: #e9c46a; }
+.ld-card.c3::before { background: #e76f51; }
+.ld-card.c4::before { background: #c0392b; }
+
+.ld-card-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    color: #fff;
+    margin-bottom: 18px;
+}
+.c1 .ld-card-icon { background: #2a9d8f; }
+.c2 .ld-card-icon { background: #e9c46a; color: #7a5c00; }
+.c3 .ld-card-icon { background: #e76f51; }
+.c4 .ld-card-icon { background: #c0392b; }
+
+.ld-card label {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #8099b0;
+    font-weight: 600;
+    margin-bottom: 6px;
+    cursor: pointer;
+}
+.ld-card .ld-val {
+    font-family: 'Sora', sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: #0f1f30;
+    line-height: 1;
+    margin-bottom: 8px;
+    display: block;
+}
+.ld-card .ld-val.warn { color: #e76f51; }
+.ld-card .ld-sub {
+    font-size: 12.5px;
+    color: #7a8fa6;
+    line-height: 1.5;
+    display: block;
+}
+
+/* ── Quick actions ──────────────────────────────────────────────────── */
+.ld-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+}
+@media (max-width: 992px) { .ld-actions { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .ld-actions { grid-template-columns: 1fr; } }
+
+.ld-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #e8f0f7;
+    background: #fff;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(15,31,48,0.04);
+    transition: background .15s, border-color .15s, transform .15s;
+}
+.ld-action:hover {
+    background: #edf5fb;
+    border-color: #c5daf0;
+    text-decoration: none;
+    transform: translateY(-2px);
+}
+.ld-action-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+}
+.ld-action strong { display: block; color: #0f1f30; font-size: 13px; }
+.ld-action small  { color: #8099b0; font-size: 11.5px; }
+
+/* ── Bottom panels ──────────────────────────────────────────────────── */
+.ld-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+@media (max-width: 768px) { .ld-bottom { grid-template-columns: 1fr; } }
+
+.ld-panel {
+    background: #fff;
+    border: 1px solid #e2ecf5;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 4px 16px rgba(15,31,48,0.04);
+}
+.ld-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #edf2f7;
+}
+.ld-panel-header h3 {
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f1f30;
+    margin: 0;
+}
+.ld-panel-header a {
+    font-size: 12px;
+    color: #457b9d;
+    text-decoration: none;
+}
+.ld-panel-header a:hover { text-decoration: underline; }
+
+/* ── Table in panels ────────────────────────────────────────────────── */
+.ld-table { width: 100%; border-collapse: collapse; }
+.ld-table th {
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #8099b0;
+    font-weight: 600;
+    padding: 0 0 10px;
+    text-align: left;
+    border-bottom: 1px solid #edf2f7;
+}
+.ld-table td {
+    padding: 11px 0;
+    font-size: 13px;
+    color: #1a2b3c;
+    border-bottom: 1px solid #f0f4f8;
+    vertical-align: middle;
+}
+.ld-table tr:last-child td { border-bottom: none; }
+.ld-table .book-name {
+    font-weight: 600;
+    color: #0f1f30;
+    display: block;
+    text-transform: capitalize;
+}
+.ld-table .borrower-name {
+    font-size: 12px;
+    color: #7a8fa6;
+    text-transform: capitalize;
+}
+
+.ld-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.pill-pending  { background: #f0f4f8; color: #7a8fa6; }
+.pill-overdue  { background: #fdecea; color: #e76f51; }
+
+.ld-empty {
+    text-align: center;
+    padding: 24px 0;
+    color: #9fb3c4;
+    font-size: 13px;
+}
+.ld-empty i { font-size: 24px; display: block; margin-bottom: 8px; opacity: .4; }
+</style>
+
+<div class="ld-wrap">
+
+    <!-- Page Header -->
+    <div class="ld-header">
+        <div class="ld-header-left">
+            <small>Librarian / Dashboard</small>
+            <h2>Welcome back, <?php echo htmlspecialchars($row['firstname'] ?? 'Librarian'); ?></h2>
+        </div>
+        <div class="ld-date">
+            <i class="fa fa-calendar-alt" style="margin-right:6px;"></i>
+            <?php echo date('l, F d Y'); ?>
         </div>
     </div>
 
+    <!-- 4 Stat Cards -->
+    <div class="ld-cards">
+
+        <!-- Total Books -->
+        <a class="ld-card c1" href="newbookmanagement.php">
+            <div class="ld-card-icon"><i class="fa fa-book"></i></div>
+            <label>Total Books</label>
+            <span class="ld-val"><?php echo $total_books; ?></span>
+            <span class="ld-sub">Books in the library catalog.</span>
+        </a>
+
+        <!-- Pending Borrow Requests -->
+        <a class="ld-card c2" href="borrow_book_approval.php">
+            <div class="ld-card-icon"><i class="fa fa-clock"></i></div>
+            <label>Borrow Requests</label>
+            <span class="ld-val <?php echo $pending_borrow > 0 ? 'warn' : ''; ?>">
+                <?php echo $pending_borrow; ?>
+            </span>
+            <span class="ld-sub">
+                <?php echo $pending_borrow > 0
+                    ? 'Awaiting your approval.'
+                    : 'No pending requests.'; ?>
+            </span>
+        </a>
+
+        <!-- Pending Returns -->
+        <a class="ld-card c3" href="returned_book.php">
+            <div class="ld-card-icon"><i class="fa fa-rotate-left"></i></div>
+            <label>Pending Returns</label>
+            <span class="ld-val <?php echo $pending_return > 0 ? 'warn' : ''; ?>">
+                <?php echo $pending_return; ?>
+            </span>
+            <span class="ld-sub">
+                <?php echo $pending_return > 0
+                    ? 'Returns awaiting processing.'
+                    : 'No pending returns.'; ?>
+            </span>
+        </a>
+
+        <!-- Unpaid Penalties -->
+        <a class="ld-card c4" href="managepenalty.php">
+            <div class="ld-card-icon"><i class="fa fa-money-bill"></i></div>
+            <label>Unpaid Penalties</label>
+            <span class="ld-val <?php echo $unpaid_penalties > 0 ? 'warn' : ''; ?>">
+                <?php echo $unpaid_penalties; ?>
+            </span>
+            <span class="ld-sub">
+                <?php echo $unpaid_penalties > 0
+                    ? 'Penalties pending settlement.'
+                    : 'All penalties settled.'; ?>
+            </span>
+        </a>
 
     </div>
-    <!-- /top tiles -->
 
-    <div class="clearfix"></div>
+    <!-- Quick Actions -->
+    <div class="ld-actions">
 
-    <div class="row">
-        <!-- Bar Chart: Books by Category -->
-        <div class="col-md-6 col-sm-12 col-xs-12">
-            <div class="x_panel">
-                <div class="x_title">
-                    <h2><i class="fa fa-bar-chart"></i> Books by Category <small>(Top 10)</small></h2>
-                    <ul class="nav navbar-right panel_toolbox">
-                        <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a></li>
-                    </ul>
-                    <div class="clearfix"></div>
-                </div>
-                <div class="x_content">
-                    <canvas id="booksByCategoryChart"></canvas>
-                </div>
+        <a class="ld-action" href="newbookmanagement.php">
+            <div class="ld-action-icon" style="background:#2a9d8f;">
+                <i class="fa fa-book"></i>
             </div>
+            <div>
+                <strong>Manage Books</strong>
+                <small>Add, edit or remove books.</small>
+            </div>
+        </a>
+
+        <a class="ld-action" href="member.php">
+            <div class="ld-action-icon" style="background:#457b9d;">
+                <i class="fa fa-users"></i>
+            </div>
+            <div>
+                <strong>Members</strong>
+                <small>View and manage borrowers.</small>
+            </div>
+        </a>
+
+        <a class="ld-action" href="borrow_book_approval.php">
+            <div class="ld-action-icon" style="background:#e9c46a; color:#7a5c00;">
+                <i class="fa fa-book-open"></i>
+            </div>
+            <div>
+                <strong>Borrow Requests</strong>
+                <small>Approve or reject requests.</small>
+            </div>
+        </a>
+
+        <a class="ld-action" href="returned_book.php">
+            <div class="ld-action-icon" style="background:#e76f51;">
+                <i class="fa fa-rotate-left"></i>
+            </div>
+            <div>
+                <strong>Return Requests</strong>
+                <small>Process book returns.</small>
+            </div>
+        </a>
+
+    </div>
+
+    <!-- Bottom: Recent Borrow Requests + Overdue Loans -->
+    <div class="ld-bottom">
+
+        <!-- Recent Borrow Requests -->
+        <div class="ld-panel">
+            <div class="ld-panel-header">
+                <h3>Pending Borrow Requests</h3>
+                <a href="borrow_book_approval.php">View all →</a>
+            </div>
+            <?php if ($recent_borrow_result && mysqli_num_rows($recent_borrow_result) > 0): ?>
+                <table class="ld-table">
+                    <thead>
+                        <tr>
+                            <th>Book / Borrower</th>
+                            <th>Requested</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php while ($brow = mysqli_fetch_assoc($recent_borrow_result)): ?>
+                            <tr>
+                                <td>
+                                    <span class="book-name"><?php echo htmlspecialchars($brow['book_title']); ?></span>
+                                    <span class="borrower-name"><?php echo htmlspecialchars($brow['borrower_name']); ?></span>
+                                </td>
+                                <td><?php echo date('M d, Y', strtotime($brow['borrow_date'])); ?></td>
+                                <td><span class="ld-pill pill-pending">Pending</span></td>
+                            </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <div class="ld-empty">
+                    <i class="fa fa-inbox"></i>
+                    No pending borrow requests.
+                </div>
+            <?php endif; ?>
         </div>
 
-        <!-- Doughnut Chart: Member Types -->
-<!-- Doughnut Chart: Member Types -->
-<div class="col-md-6 col-sm-12 col-xs-12">
-    <div class="x_panel">
-        <div class="x_title">
-            <h2><i class="fa fa-pie-chart"></i> Member Distribution</h2>
-            <ul class="nav navbar-right panel_toolbox">
-                <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a></li>
-            </ul>
-            <div class="clearfix"></div>
-        </div>
-        <div class="x_content">
-            <!-- ADD THIS WRAPPER DIV WITH A MAX-HEIGHT -->
-            <div style="max-height: 280px; margin: 0 auto;">
-                <canvas id="memberTypesChart"></canvas>
+        <!-- Overdue Loans -->
+        <div class="ld-panel">
+            <div class="ld-panel-header">
+                <h3>Overdue Loans</h3>
+                <a href="managepenalty.php">View all →</a>
             </div>
+            <?php if ($overdue_result && mysqli_num_rows($overdue_result) > 0): ?>
+                <table class="ld-table">
+                    <thead>
+                        <tr>
+                            <th>Book / Borrower</th>
+                            <th>Due Date</th>
+                            <th>Penalty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php while ($orow = mysqli_fetch_assoc($overdue_result)): ?>
+                            <tr>
+                                <td>
+                                    <span class="book-name"><?php echo htmlspecialchars($orow['book_title']); ?></span>
+                                    <span class="borrower-name"><?php echo htmlspecialchars($orow['borrower_name']); ?></span>
+                                </td>
+                                <td><?php echo date('M d, Y', strtotime($orow['due_date'])); ?></td>
+                                <td>
+                                    <?php if (!empty($orow['penalty_amount'])): ?>
+                                        <strong style="color:#e76f51;">
+                                            RM <?php echo number_format((float) $orow['penalty_amount'], 2); ?>
+                                        </strong>
+                                    <?php else: ?>
+                                        <span class="text-muted">—</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <div class="ld-empty">
+                    <i class="fa fa-check-circle"></i>
+                    No overdue loans.
+                </div>
+            <?php endif; ?>
         </div>
+
     </div>
 </div>
-    </div>
-    
-</div>
-<!-- /page content -->
 
-<!-- === JAVASCRIPT FOR CHARTS === -->
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    const COLORS = {
-        blue: 'rgba(52, 152, 219, 0.7)',
-        green: 'rgba(46, 204, 113, 0.7)',
-        purple: 'rgba(155, 89, 182, 0.7)',
-        orange: 'rgba(243, 156, 18, 0.7)',
-        red: 'rgba(231, 76, 60, 0.7)',
-        darkBlue: 'rgba(44, 62, 80, 0.7)'
-    };
-
-    const categoryCtx = document.getElementById('booksByCategoryChart').getContext('2d');
-    new Chart(categoryCtx, {
-        type: 'bar',
-        data: {
-            labels: <?php echo $category_labels_json; ?>,
-            datasets: [{
-                label: '# of Books',
-                data: <?php echo $category_data_json; ?>,
-                backgroundColor: [COLORS.blue, COLORS.green, COLORS.purple, COLORS.orange, COLORS.red, COLORS.darkBlue],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
-            plugins: { legend: { display: false } }
-        }
-    });
-
-    const memberCtx = document.getElementById('memberTypesChart').getContext('2d');
-    new Chart(memberCtx, {
-        type: 'doughnut',
-        data: {
-            labels: <?php echo $member_type_labels_json; ?>,
-            datasets: [{
-                label: 'Member Types',
-                data: <?php echo $member_type_data_json; ?>,
-                backgroundColor: [COLORS.green, COLORS.blue, COLORS.purple],
-                hoverOffset: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false, // <-- ADD THIS LINE
-            plugins: {
-                legend: { position: 'top' },
-                title: { display: true, text: 'Breakdown of Library Members' }
-            }
-        }
-    });
-});
-</script>
-
-<?php include ('footer.php'); ?>
+<?php include('../footer.php'); ?>

@@ -1,5 +1,5 @@
 <?php include ('include/dbcon.php');
-include('session.php');
+include('../session.php');
 ?>
 <html>
 
@@ -104,7 +104,7 @@ function printPage() {
 <br />
 <br />
 							<?php
-								$user_query=mysqli_query($con,"select * from users where admin_id='$id_session'")or die(mysqli_error($con));
+								$user_query=mysqli_query($con,"SELECT * FROM users WHERE user_id='$id_session'")or die(mysqli_error($con));
 								$row=mysqli_fetch_array($user_query); {
 							?>        <h2><i class="glyphicon glyphicon-user"></i> <?php echo '<span style="color:blue; font-size:15px;">Prepared by:'."<br /><br /> ".$row['firstname']." ".$row['lastname']." ".'</span>';?></h2>
 								<?php } ?>

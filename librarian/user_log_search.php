@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
@@ -84,7 +84,7 @@
 							?>
 							<tr>
 								<td><?php echo $row['firstname']." ".$row['middlename']." ".$row['lastname']; ?></td>
-								<td><?php echo $row['admin_type']; ?></td>
+								<td><?php echo isset($row['role']) ? $row['role'] : (isset($row['admin_type']) ? $row['admin_type'] : 'member'); ?></td>
 								<td><?php echo date("M d, Y h:i:s a", strtotime($row['date_log'])); ?></td> 
 							</tr>
 							<?php	}	?>

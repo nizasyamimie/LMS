@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
@@ -164,12 +164,7 @@
 									<a class="btn btn-warning" for="ViewAdmin" href="edit_book.php<?php echo '?book_id='.$id; ?>">
 									<i class="fa fa-edit"></i>
 									</a>
-									<?php
-									$user_query=mysqli_query($con,"select *  from users where admin_id='$id_session'")or die(mysqli_error($con));
-										$row=mysqli_fetch_array($user_query);
-
-
-									if($row['admin_type']=='Admin') { ?>
+									<?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'librarian') { ?>
 									<a class="btn btn-danger" for="DeleteAdmin" href="#delete<?php echo $id;?>" data-toggle="modal" data-target="#delete<?php echo $id;?>">
 										<i class="glyphicon glyphicon-trash icon-white"></i>
 									</a>

@@ -31,6 +31,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['login'])) {
     if ($row && $password === $row['password']) {
         // Login successful
         $_SESSION['user_id'] = $row['user_id'];
+        $_SESSION['firstname'] = $row['firstname'];
+        $_SESSION['lastname'] = $row['lastname'];
         $_SESSION['role'] = $row['role'];
 
         if ($row['role'] === 'librarian') {

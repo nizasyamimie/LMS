@@ -85,10 +85,10 @@ if (!empty($code)) {
         
         <!-- Prepared By Section -->
         <?php
-            if (isset($_SESSION['id'])) {
-                $id_session = $_SESSION['id'];
+            if (isset($_SESSION['user_id'])) {
+                $id_session = $_SESSION['user_id'];
                 // Use prepared statement here as well for security
-                $stmt_user = mysqli_prepare($con, "SELECT firstname, lastname from users WHERE admin_id = ?");
+                $stmt_user = mysqli_prepare($con, "SELECT firstname, lastname FROM users WHERE user_id = ?");
                 mysqli_stmt_bind_param($stmt_user, "i", $id_session);
                 mysqli_stmt_execute($stmt_user);
                 $user_result = mysqli_stmt_get_result($stmt_user);

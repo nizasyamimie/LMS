@@ -1,9 +1,9 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
                 <h3>
-					<small>Home / Admin Profile</small> / View Individual
+					<small>Home / Profile</small> / View Individual
                 </h3>
             </div>
         </div>
@@ -27,35 +27,37 @@
 								<tr>
 									<th>Image</th>
 									<th>First Name</th>
-									<th>Middle Name</th>
 									<th>Last Name</th>
-									<th>Username</th>
-									<th>Password</th>
-									<th>Date Added</th>
+									<th>Email</th>
+									<th>Phone</th>
+									<th>Role</th>
 								</tr>
 							</thead>
 							<tbody>
 <?php
-			   
-		if (isset($_GET['admin_id']))
-		$id=$_GET['admin_id'];
-		$result1 = mysqli_query($con,"SELECT * from users WHERE admin_id='$id'");
+		$id = isset($_GET['user_id']) ? (int) $_GET['user_id'] : (int) $id_session;
+		$result1 = mysqli_query($con,"SELECT * FROM users WHERE user_id='$id'");
 		while($row = mysqli_fetch_array($result1)){
+            $profile_image = '';
+            if (isset($row['profile_image']) && !empty($row['profile_image'])) {
+                $profile_image = $row['profile_image'];
+            } elseif (isset($row['admin_image']) && !empty($row['admin_image'])) {
+                $profile_image = $row['admin_image'];
+            }
 		?>
 							<tr>
 								<td>
-									<?php if($row['admin_image'] != ""): ?>
-									<img src="upload/<?php echo $row['admin_image']; ?>" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
+									<?php if($profile_image !== ''): ?>
+									<img src="upload/<?php echo htmlspecialchars($profile_image); ?>" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
 									<?php else: ?>
 									<img src="images/user.png" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
 									<?php endif; ?>	
 								</td> 
 								<td><?php echo $row['firstname']; ?></td> 
-								<td><?php echo $row['middlename']; ?></td> 
 								<td><?php echo $row['lastname']; ?></td>
-								<td><?php echo $row['username']; ?></td>
-								<td><?php echo $row['password']; ?></td> 
-								<td><?php echo date("M d, Y h:m:s a", strtotime($row['admin_added'])); ?></td> 
+								<td><?php echo $row['email']; ?></td>
+								<td><?php echo $row['phone']; ?></td>
+								<td><?php echo ucfirst($row['role']); ?></td>
 							</tr>
 							<?php } ?>
 							</tbody>

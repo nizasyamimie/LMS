@@ -1,5 +1,5 @@
 <?php include ('include/dbcon.php');
-include('session.php');
+include('../session.php');
 ?>
 <html>
 
@@ -87,7 +87,7 @@ function printPage() {
 ?>
 						<tr>
 								<td style="text-align: center;"><?php echo $row['firstname']." ".$row['middlename']." ".$row['lastname']; ?></td>
-								<td style="text-align: center;"><?php echo $row['admin_type']; ?></td>
+								<td style="text-align: center;"><?php echo isset($row['role']) ? $row['role'] : (isset($row['admin_type']) ? $row['admin_type'] : 'member'); ?></td>
 								<td style="text-align: center;"><?php echo date("M d, Y h:i:s a", strtotime($row['date_log'])); ?></td> 
 							</tr>
 							<?php	}	?>
@@ -97,7 +97,7 @@ function printPage() {
 <br />
 <br />
 							<?php
-								$user_query=mysqli_query($con,"select * from users where admin_id='$id_session'")or die(mysqli_error($con));
+								$user_query=mysqli_query($con,"SELECT * FROM users WHERE user_id='$id_session'")or die(mysqli_error($con));
 								$row=mysqli_fetch_array($user_query); {
 							?>        <h2><i class="glyphicon glyphicon-user"></i> <?php echo '<span style="color:blue; font-size:15px;">Prepared by:'."<br /><br /> ".$row['firstname']." ".$row['lastname']." ".'</span>';?></h2>
 								<?php } ?>

@@ -124,7 +124,7 @@ if (!isset($_SESSION['book_title']) || !isset($_SESSION['book_pub'])) {
         <br />
         <br />
         <?php
-            $user_query = mysqli_query($con, "SELECT firstname, lastname from users WHERE admin_id='$id_session'") or die(mysqli_error($con));
+            $user_query = mysqli_query($con, "SELECT firstname, lastname FROM users WHERE user_id='$id_session'") or die(mysqli_error($con));
             if ($row = mysqli_fetch_array($user_query)) {
         ?>
         <div style="margin-left: 28px;">

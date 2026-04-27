@@ -1,4 +1,7 @@
-                        <div class="col-md-6 col-sm-6 col-xs-12">
+<?php include ('../header.php'); ?>
+<?php include('../include/dbcon.php'); ?>
+
+<div class="col-md-6 col-sm-6 col-xs-12">
                             <div class="x_panel">
                                 <div class="x_title">
                                     <h2>Penalty <small>per day</small></h2>
@@ -17,7 +20,7 @@
                                         </thead>
                                         <tbody>
 							<?php
-							$penalty_query= mysqli_query($con,"select * from penalty order by penalty_id DESC ") or die (mysql_error());
+							$penalty_query= mysqli_query($con,"select * from penalty order by penalty_id DESC ") or die (mysqli_error($con));
 							while ($row33= mysqli_fetch_array ($penalty_query) ){
 							$penalty_id=$row33['penalty_id'];
 							?>
@@ -37,7 +40,7 @@
 										</div>
 										<div class="modal-body">
 												<?php
-												$query2=mysqli_query($con,"select * from penalty where penalty_id='$penalty_id'")or die(mysql_error());
+												$query2=mysqli_query($con,"select * from penalty where penalty_id='$penalty_id'")or die(mysqli_error($con));
 												$row44=mysqli_fetch_array($query2);
 												?>
 												<form method="post" enctype="multipart/form-data" class="form-horizontal">
@@ -60,7 +63,7 @@
 													$penalty_amount1 = $_POST['penalty_amount'];
 													
 													{
-														mysqli_query ($con," UPDATE penalty SET penalty_amount='$penalty_amount1' ") or die (mysqli_error());
+														mysqli_query ($con," UPDATE penalty SET penalty_amount='$penalty_amount1' ") or die (mysqli_error($con));
 													}
 													{
 														echo "<script>alert('Edit Successfully!'); window.location='settings.php'</script>";

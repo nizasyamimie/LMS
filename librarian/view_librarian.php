@@ -1,4 +1,4 @@
-<?php include ('header.php'); ?>
+<?php include ('../header.php'); ?>
 
         <div class="page-title">
             <div class="title_left">
@@ -31,39 +31,35 @@
 								
 							<thead>
 								<tr>
-									<th>Image</th>
 									<th>First Name</th>
-									<th>Middle Name</th>
 									<th>Last Name</th>
-									<th>Adhaar-ID</th>
-									<th>Contact</th>
-									<th>Date Added</th>
+									<th>Email</th>
+									<th>Phone</th>
+									<th>Role</th>
 								</tr>
 							</thead>
 							<tbody>
 <?php
-			   
-		if (isset($_GET['admin_id']))
-		$id=$_GET['admin_id'];
-		$result1 = mysqli_query($con,"SELECT * from users WHERE admin_id='$id'");
-		while($row = mysqli_fetch_array($result1)){
+		if (isset($_GET['user_id'])) {
+            $id = (int) $_GET['user_id'];
+            $result1 = mysqli_query($con,"SELECT * FROM users WHERE user_id='$id'");
+            while($row = mysqli_fetch_array($result1)){
+                $profile_image = '';
+                if (isset($row['profile_image']) && !empty($row['profile_image'])) {
+                    $profile_image = $row['profile_image'];
+                } elseif (isset($row['admin_image']) && !empty($row['admin_image'])) {
+                    $profile_image = $row['admin_image'];
+                }
 		?>
 							<tr>
-								<td>
-									<?php if($row['admin_image'] != ""): ?>
-									<img src="upload/<?php echo $row['admin_image']; ?>" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
-									<?php else: ?>
-									<img src="images/user.png" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
-									<?php endif; ?>	
-								</td> 
 								<td><?php echo $row['firstname']; ?></td> 
-								<td><?php echo $row['middlename']; ?></td> 
 								<td><?php echo $row['lastname']; ?></td> 
-								<td><?php echo $row['adhaar_id']; ?></td> 
-								<td><?php echo $row['contact']; ?></td> 
-								<td><?php echo date("M d, Y h:m:s a", strtotime($row['admin_added'])); ?></td> 
+								<td><?php echo $row['email']; ?></td> 
+								<td><?php echo $row['phone']; ?></td> 
+								<td><?php echo ucfirst($row['role']); ?></td> 
 							</tr>
-							<?php } ?>
+							<?php }
+        } ?>
 							</tbody>
 							</table>
 						</div>
@@ -74,4 +70,4 @@
             </div>
         </div>
 
-<?php include ('footer.php'); ?>
+<?php include ('../footer.php'); ?>

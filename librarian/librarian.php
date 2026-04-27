@@ -1,10 +1,10 @@
-<?php include ('header.php');
+<?php include ('../header.php');
 ?>
 
         <div class="page-title">
             <div class="title_left">
                 <h3>
-					<small>Home /</small> Librarian Profile
+					<small>Home /</small> Librarians
                 </h3>
             </div>
         </div>
@@ -26,40 +26,27 @@
 								
 							<thead>
 								<tr>
-									<th>Image</th>
 									<th>Full Name</th>
+									<th>Email</th>
 									<th>Action</th>
 								</tr>
 							</thead>
 							<tbody>
 							
 							<?php
-							$result= mysqli_query($con,"select * from users where admin_type<>'Admin' order by admin_id ASC") or die (mysqli_error($con));
+							$result= mysqli_query($con,"SELECT * FROM users WHERE role = 'librarian' ORDER BY user_id ASC") or die (mysqli_error($con));
 							while ($row= mysqli_fetch_array ($result) ){
-							$id=$row['admin_id'];
+							$id=$row['user_id'];
+                            $full_name = trim($row['firstname'].' '.(isset($row['middlename']) ? $row['middlename'].' ' : '').$row['lastname']);
+                            $profile_image = '';
 							?>
 							<tr>
+								<td><?php echo htmlspecialchars($full_name); ?></td>
+								<td><?php echo htmlspecialchars($row['email']); ?></td>
 								<td>
-									<?php if($row['admin_image'] != ""): ?>
-									<img src="upload/<?php echo $row['admin_image']; ?>" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
-									<?php else: ?>
-									<img src="images/user.png" width="100px" height="100px" style="border:4px groove #CCCCCC; border-radius:5px;">
-									<?php endif; ?>	
-								</td> 
-								<td><?php echo $row['firstname']." ".$row['middlename']." ".$row['lastname']; ?></td>
-								<td>
-									<a class="btn btn-primary" for="ViewAdmin" href="view_librarian.php<?php echo '?admin_id='.$id; ?>">
+									<a class="btn btn-primary" for="ViewAdmin" href="view_librarian.php<?php echo '?user_id='.$id; ?>">
 										<i class="fa fa-search"></i>
 									</a>
-
-          <!--
-									<?php if ($_SESSION['id'] == $id) { ?>
-									<a class="btn btn-warning" for="ViewAdmin" href="edit_librarian.php<?php echo '?admin_id='.$id; ?>">
-										<i class="fa fa-edit"></i>
-									</a> <?php } 
-									 ?>
-
-		-->
 								</td> 
 							</tr>
 							<?php } ?>
@@ -73,4 +60,4 @@
             </div>
         </div>
 
-<?php include ('footer.php'); ?>
+<?php include ('../footer.php'); ?>
